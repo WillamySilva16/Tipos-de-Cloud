@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Interativo: Modelos de Nuvem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Beige & Slate -->
+    <!-- Application Structure Plan: The SPA is designed as an interactive dashboard. It starts with a high-level visual comparison using a central radar chart to show the trade-offs between Public, Private, and Hybrid clouds across key metrics. Below the chart, navigation buttons allow the user to filter the view, which dynamically highlights the selected model on the chart and displays a detailed card with its definition, advantages, and disadvantages. This structure was chosen to facilitate direct comparison and a "summary-first, detail-on-demand" user flow, making the dense information from the report more digestible and engaging than a simple linear layout. -->
+    <!-- Visualization & Content Choices: 1. Cloud Model Comparison -> Goal: Compare -> Viz: Radar Chart -> Interaction: Highlight dataset on button click -> Justification: Provides an immediate, multi-dimensional visual summary of the models' strengths and weaknesses. -> Library: Chart.js/Canvas. 2. Detailed Info (Pros/Cons) -> Goal: Inform -> Presentation: HTML/CSS Cards with Unicode icons -> Interaction: Show/hide based on navigation button selection -> Justification: Organizes text cleanly and avoids overwhelming the user. -> Library: Vanilla JS, Tailwind CSS. 3. Navigation -> Goal: Organize -> Presentation: Styled Buttons -> Interaction: Click to trigger view updates -> Justification: Standard, intuitive UI for filtering content. -> Library: Vanilla JS, Tailwind CSS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfbf7;
+            color: #334155;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 45vh;
+            max-height: 500px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 55vh;
+            }
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .content-section {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            will-change: opacity, transform;
+        }
+        .content-section.hidden {
+            opacity: 0;
+            transform: translateY(20px);
+            height: 0;
+            overflow: hidden;
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <main class="container mx-auto px-4 py-8 md:py-12">
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-800 mb-2">Qual Modelo de Nuvem é o Ideal para Você?</h1>
+            <p class="text-lg text-slate-600 max-w-3xl mx-auto">Explore e compare os modelos de Nuvem Pública, Privada e Híbrida para tomar a melhor decisão para o seu projeto ou negócio.</p>
+        </header>
+
+        <section id="visual-comparison" class="mb-10">
+             <div class="chart-container">
+                <canvas id="cloudComparisonChart"></canvas>
+            </div>
+        </section>
+
+        <nav class="flex justify-center items-center gap-3 md:gap-6 mb-10 md:mb-12 flex-wrap">
+            <button data-type="publica" class="nav-button active text-white font-bold py-3 px-6 rounded-lg shadow-md bg-sky-600 hover:bg-sky-700">
+                Nuvem Pública
+            </button>
+            <button data-type="privada" class="nav-button text-white font-bold py-3 px-6 rounded-lg shadow-md bg-slate-700 hover:bg-slate-800">
+                Nuvem Privada
+            </button>
+            <button data-type="hibrida" class="nav-button text-white font-bold py-3 px-6 rounded-lg shadow-md bg-teal-600 hover:bg-teal-700">
+                Nuvem Híbrida
+            </button>
+        </nav>
+
+        <div id="details-container">
+            <section id="publica-content" class="content-section">
+                <div class="bg-white/60 backdrop-blur-sm p-6 md:p-8 rounded-2xl shadow-lg border border-slate-200">
+                    <h2 class="text-3xl font-bold text-sky-700 mb-4">Nuvem Pública</h2>
+                    <p class="text-slate-600 mb-6">Recursos de TI são operados por um provedor terceiro (como AWS, Google Cloud ou Azure) e compartilhados com múltiplos clientes pela internet. É o modelo mais comum e flexível.</p>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-green-50 p-6 rounded-xl border border-green-200">
+                            <h3 class="text-xl font-bold text-green-800 mb-3 flex items-center"><span class="text-2xl mr-2">👍</span> Vantagens</h3>
+                            <ul class="space-y-2 text-green-700">
+                                <li><strong>Baixo Custo Inicial:</strong> Pague apenas pelo que usar, sem investir em hardware.</li>
+                                <li><strong>Escalabilidade e Agilidade:</strong> Aumente ou diminua recursos de forma rápida e fácil.</li>
+                                <li><strong>Manutenção Delegada:</strong> O provedor cuida da infraestrutura, segurança e atualizações.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-red-50 p-6 rounded-xl border border-red-200">
+                            <h3 class="text-xl font-bold text-red-800 mb-3 flex items-center"><span class="text-2xl mr-2">👎</span> Desvantagens</h3>
+                            <ul class="space-y-2 text-red-700">
+                                <li><strong>Menor Controle:</strong> Menos controle sobre o ambiente e a localização física dos dados.</li>
+                                <li><strong>Preocupações com Segurança:</strong> A natureza compartilhada pode gerar preocupações com dados sensíveis.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="privada-content" class="content-section hidden">
+                 <div class="bg-white/60 backdrop-blur-sm p-6 md:p-8 rounded-2xl shadow-lg border border-slate-200">
+                    <h2 class="text-3xl font-bold text-slate-800 mb-4">Nuvem Privada</h2>
+                    <p class="text-slate-600 mb-6">A infraestrutura de nuvem é dedicada e de uso exclusivo de uma única organização, oferecendo máximo controle. Pode ser hospedada localmente (on-premises) ou por um provedor.</p>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-green-50 p-6 rounded-xl border border-green-200">
+                            <h3 class="text-xl font-bold text-green-800 mb-3 flex items-center"><span class="text-2xl mr-2">👍</span> Vantagens</h3>
+                            <ul class="space-y-2 text-green-700">
+                                <li><strong>Controle e Segurança Máximos:</strong> Total controle sobre dados, ambiente e conformidade.</li>
+                                <li><strong>Personalização:</strong> Infraestrutura totalmente customizada para necessidades específicas.</li>
+                                <li><strong>Desempenho Consistente:</strong> O desempenho não é afetado por outros usuários.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-red-50 p-6 rounded-xl border border-red-200">
+                            <h3 class="text-xl font-bold text-red-800 mb-3 flex items-center"><span class="text-2xl mr-2">👎</span> Desvantagens</h3>
+                            <ul class="space-y-2 text-red-700">
+                                <li><strong>Custo Elevado:</strong> Alto investimento inicial em hardware, software e equipe.</li>
+                                <li><strong>Escalabilidade Limitada:</strong> A expansão da capacidade é mais lenta e complexa.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="hibrida-content" class="content-section hidden">
+                 <div class="bg-white/60 backdrop-blur-sm p-6 md:p-8 rounded-2xl shadow-lg border border-slate-200">
+                    <h2 class="text-3xl font-bold text-teal-700 mb-4">Nuvem Híbrida</h2>
+                    <p class="text-slate-600 mb-6">Combina os modelos de nuvem pública e privada, permitindo que dados e aplicações se movam entre os dois ambientes. Oferece o "melhor dos dois mundos": flexibilidade e controle.</p>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-green-50 p-6 rounded-xl border border-green-200">
+                            <h3 class="text-xl font-bold text-green-800 mb-3 flex items-center"><span class="text-2xl mr-2">👍</span> Vantagens</h3>
+                            <ul class="space-y-2 text-green-700">
+                                <li><strong>Flexibilidade Ideal:</strong> Use a nuvem pública para escalar e a privada para dados sensíveis.</li>
+                                <li><strong>Otimização de Custos:</strong> Melhor custo-benefício ao alocar cargas de trabalho de forma inteligente.</li>
+                                <li><strong>Maior Controle de Segurança:</strong> Mantém dados críticos em um ambiente seguro e controlado.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-red-50 p-6 rounded-xl border border-red-200">
+                            <h3 class="text-xl font-bold text-red-800 mb-3 flex items-center"><span class="text-2xl mr-2">👎</span> Desvantagens</h3>
+                            <ul class="space-y-2 text-red-700">
+                                <li><strong>Complexidade de Gerenciamento:</strong> Gerenciar e integrar os dois ambientes pode ser complexo.</li>
+                                <li><strong>Custos de Integração:</strong> Pode haver custos adicionais com ferramentas de conexão.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const chartData = {
+                labels: ['Custo', 'Escalabilidade', 'Controle', 'Segurança', 'Complexidade'],
+                datasets: [
+                    {
+                        label: 'Nuvem Pública',
+                        data: [5, 5, 2, 3, 2],
+                        backgroundColor: 'rgba(14, 165, 233, 0.2)',
+                        borderColor: 'rgba(14, 165, 233, 1)',
+                        pointBackgroundColor: 'rgba(14, 165, 233, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(14, 165, 233, 1)',
+                        borderWidth: 2,
+                    },
+                    {
+                        label: 'Nuvem Privada',
+                        data: [1, 2, 5, 5, 3],
+                        backgroundColor: 'rgba(51, 65, 85, 0.2)',
+                        borderColor: 'rgba(51, 65, 85, 1)',
+                        pointBackgroundColor: 'rgba(51, 65, 85, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(51, 65, 85, 1)',
+                        borderWidth: 2,
+                    },
+                    {
+                        label: 'Nuvem Híbrida',
+                        data: [3, 4, 4, 4, 5],
+                        backgroundColor: 'rgba(13, 148, 136, 0.2)',
+                        borderColor: 'rgba(13, 148, 136, 1)',
+                        pointBackgroundColor: 'rgba(13, 148, 136, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(13, 148, 136, 1)',
+                        borderWidth: 2,
+                    }
+                ]
+            };
+
+            const chartConfig = {
+                type: 'radar',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                },
+                                color: '#334155'
+                            },
+                            ticks: {
+                                backdropColor: 'rgba(253, 251, 247, 0.75)',
+                                color: '#64748b',
+                                stepSize: 1,
+                                font: {
+                                    weight: '500'
+                                }
+                            },
+                            min: 0,
+                            max: 5
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    weight: '500'
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.r !== null) {
+                                        const score = context.parsed.r;
+                                        let rating = '';
+                                        if (score <= 1) rating = 'Muito Baixo';
+                                        else if (score === 2) rating = 'Baixo';
+                                        else if (score === 3) rating = 'Médio';
+                                        else if (score === 4) rating = 'Alto';
+                                        else if (score === 5) rating = 'Muito Alto';
+                                        label += `${score}/5 (${rating})`;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            const ctx = document.getElementById('cloudComparisonChart').getContext('2d');
+            const cloudChart = new Chart(ctx, chartConfig);
+
+            const navButtons = document.querySelectorAll('.nav-button');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            const updateView = (type) => {
+                const datasetIndexMap = { 'publica': 0, 'privada': 1, 'hibrida': 2 };
+                const selectedIndex = datasetIndexMap[type];
+
+                navButtons.forEach(button => {
+                    button.classList.toggle('active', button.dataset.type === type);
+                });
+
+                contentSections.forEach(section => {
+                    section.classList.toggle('hidden', section.id !== `${type}-content`);
+                });
+
+                cloudChart.data.datasets.forEach((dataset, index) => {
+                    dataset.borderWidth = (index === selectedIndex) ? 4 : 2;
+                });
+                cloudChart.update();
+            };
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const type = button.dataset.type;
+                    updateView(type);
+                });
+            });
+
+            updateView('publica');
+        });
+    </script>
+</body>
+</html>
